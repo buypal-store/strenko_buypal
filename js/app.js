@@ -102,14 +102,16 @@ function renderGrid() {
       const balanza = (window.productosData || []).find(p => p.sku === "BALANZA-BLUETOOTH");
       const esMaquina = /trotadora|caminadora|spinning|bicicleta|escaladora|coaster|crunch|abdominal|abdomen|gl[uú]teo/i.test(prod.nombre || "")
         || prod.sku === "MAQUINA-ABDOMINALES-CURVO";
-      if (esMaquina && balanza && Number(balanza.stock) > 0) {
+      // Wendy 04/12/2026: 1 balanza por PEDIDO (igual que el catálogo y el agente IA), aunque compre varias máquinas.
+      const yaTieneBalanza = state.cart.some(i => i.type === 'regalo' && i.sku === "BALANZA-BLUETOOTH");
+      if (esMaquina && balanza && Number(balanza.stock) > 0 && !yaTieneBalanza) {
         state.cart.push({
           cartId: ++state.cartSeq,
           sku: balanza.sku,
           nombre: balanza.nombre || "Balanza Bluetooth (Regalo)",
           precio: 0,
           originalPrice: 0,
-          cantidad: cantidad,   // una balanza por unidad: hereda la cantidad
+          cantidad: 1,
           type: 'regalo'
         });
       }

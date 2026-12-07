@@ -100,7 +100,7 @@ function renderGrid() {
       // Balanza de regalo solo con las máquinas (las pestañas Cardio y Tonificadoras del catálogo). Los accesorios
       // (rodillera, mancuernas, bandas, la propia balanza) no dan regalo (Luis, 14/11/2026)
       const balanza = (window.productosData || []).find(p => p.sku === "BALANZA-BLUETOOTH");
-      const esMaquina = /trotadora|caminadora|spinning|bicicleta|escaladora|coaster|crunch|abdominal|abdomen|gl[uú]teo/i.test(prod.nombre || "")
+      const esMaquina = /trotadora|caminadora|spinning|bicicleta|escaladora|coaster|crunch|abdominal|abdomen|gl[uú]teo|mancuerna/i.test(prod.nombre || "")
         || prod.sku === "MAQUINA-ABDOMINALES-CURVO";
       // Wendy 04/12/2026: 1 balanza por PEDIDO (igual que el catálogo y el agente IA), aunque compre varias máquinas.
       const yaTieneBalanza = state.cart.some(i => i.type === 'regalo' && i.sku === "BALANZA-BLUETOOTH");

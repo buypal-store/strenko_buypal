@@ -98,7 +98,7 @@ function renderGrid() {
       });
             
       // Balanza de regalo solo con las máquinas (las pestañas Cardio y Tonificadoras del catálogo). Los accesorios
-      // (rodillera, mancuernas, bandas, la propia balanza) no dan regalo (Luis, 14/11/2026)
+      // (rodillera, bandas, la propia balanza) no dan regalo (Luis, 14/11/2026). El par de mancuernas sí (Luis, 07/12/2026)
       const balanza = (window.productosData || []).find(p => p.sku === "BALANZA-BLUETOOTH");
       const esMaquina = /trotadora|caminadora|spinning|bicicleta|escaladora|coaster|crunch|abdominal|abdomen|gl[uú]teo|mancuerna/i.test(prod.nombre || "")
         || prod.sku === "MAQUINA-ABDOMINALES-CURVO";

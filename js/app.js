@@ -97,18 +97,20 @@ function renderGrid() {
         type: 'producto'
       });
             
-      // Balanza de regalo solo con las máquinas (las pestañas Cardio y Tonificadoras del catálogo). Los accesorios
+      // Regalo solo con las máquinas (las pestañas Cardio y Tonificadoras del catálogo). Los accesorios
       // (rodillera, bandas, la propia balanza) no dan regalo (Luis, 14/11/2026). El par de mancuernas sí (Luis, 07/12/2026)
-      const balanza = (window.productosData || []).find(p => p.sku === "BALANZA-BLUETOOTH");
+      // Desde el 12/12/2026 el regalo es A ELEGIR (Luis): entra la balanza (o la primera opción con stock) y en el
+      // resumen se cambia por la rodillera o las bandas de resistencia (REGALO_OPCIONES, más abajo).
+      const regalo = opcionRegaloConStock();
       const esMaquina = /trotadora|caminadora|spinning|bicicleta|escaladora|coaster|crunch|abdominal|abdomen|gl[uú]teo|mancuerna/i.test(prod.nombre || "")
         || prod.sku === "MAQUINA-ABDOMINALES-CURVO";
-      // Wendy 04/12/2026: 1 balanza por PEDIDO (igual que el catálogo y el agente IA), aunque compre varias máquinas.
-      const yaTieneBalanza = state.cart.some(i => i.type === 'regalo' && i.sku === "BALANZA-BLUETOOTH");
-      if (esMaquina && balanza && Number(balanza.stock) > 0 && !yaTieneBalanza) {
+      // Wendy 04/12/2026: 1 regalo por PEDIDO (igual que el catálogo y el agente IA), aunque compre varias máquinas.
+      const yaTieneRegalo = state.cart.some(i => i.type === 'regalo' && esOpcionRegalo(i.sku));
+      if (esMaquina && regalo && !yaTieneRegalo) {
         state.cart.push({
           cartId: ++state.cartSeq,
-          sku: balanza.sku,
-          nombre: balanza.nombre || "Balanza Bluetooth (Regalo)",
+          sku: regalo.sku,
+          nombre: regalo.nombre || "Balanza Bluetooth (Regalo)",
           precio: 0,
           originalPrice: 0,
           cantidad: 1,
@@ -261,6 +263,34 @@ function cerrarResumen() {
   el("summaryModal").classList.add("hidden");
 }
 
+// 🎁 Regalo A ELEGIR (Luis 12/12/2026: "Pueden elegir entre bandas de resistencia, rodillera o balanza"). 1 por pedido.
+// La misma lista que el catálogo y el agente IA (buypal-repartos: api/shared/regalos.js): si cambia allá, cambiarla aquí.
+// La primera es la de siempre: si el cliente no elige, va esa.
+const REGALO_OPCIONES = [["BALANZA-BLUETOOTH", "Balanza"], ["RODILLERA", "Rodillera"], ["MINI-BANDS", "Bandas de resistencia"]];
+const esOpcionRegalo = sku => REGALO_OPCIONES.some(o => o[0] === sku);
+const productoDe = sku => (window.productosData || []).find(p => p.sku === sku);
+function opcionRegaloConStock() {
+  for (const [sku] of REGALO_OPCIONES) { const p = productoDe(sku); if (p && Number(p.stock) > 0) return p; }
+  return null;
+}
+// En el resumen: el regalo se elige en una lista (las que no tienen stock no se pueden elegir)
+function selectorRegalo(item) {
+  const ops = REGALO_OPCIONES.map(([sku, corto]) => {
+    const p = productoDe(sku), hay = !!p && Number(p.stock) > 0, es = sku === item.sku;
+    if (!p && !es) return "";
+    return `<option value="${sku}"${es ? " selected" : ""}${!hay && !es ? " disabled" : ""}>🎁 ${corto}${hay ? "" : " (sin stock)"}</option>`;
+  }).join("");
+  return `<select class="resumen-regalo-select" data-cart-id="${item.cartId}" title="Regalo a elegir: balanza, rodillera o bandas de resistencia"
+            style="width:100%; font-weight:700; border:1px solid var(--border); border-radius:6px; padding:4px 2px; background:#fff;">${ops}</select>`;
+}
+function cambiarRegalo(cartId, sku) {
+  const item = state.cart.find(i => i.cartId === cartId), p = productoDe(sku);
+  if (!item || !p || !esOpcionRegalo(sku)) return;
+  item.sku = p.sku;
+  item.nombre = p.nombre;
+  renderResumen();
+}
+
 // 🔁 NUEVA: Alternar regalo
 function toggleRegalo(cartId) {
   const item = state.cart.find(i => i.cartId === cartId);
@@ -328,7 +358,7 @@ function renderResumen() {
     const row = document.createElement("tr");
     row.innerHTML = `
       <td style="padding:6px 3px; border-bottom:1px solid var(--border); font-size:10px; color:var(--muted); word-break:break-all;">${item.sku}</td>
-      <td style="padding:6px 3px; border-bottom:1px solid var(--border);">${item.nombre}</td>
+      <td style="padding:6px 3px; border-bottom:1px solid var(--border);">${item.type === 'regalo' && esOpcionRegalo(item.sku) ? selectorRegalo(item) : item.nombre}</td>
       <td style="padding:6px 3px; border-bottom:1px solid var(--border); text-align:center;">
         <input type="number"
                class="resumen-qty-input"
@@ -441,6 +471,11 @@ function renderResumen() {
       const cartId = parseInt(this.dataset.cartId);
       toggleRegalo(cartId);
     });
+  });
+
+  // 🎁 Regalo a elegir (Luis 12/12): balanza, rodillera o bandas de resistencia
+  document.querySelectorAll('.resumen-regalo-select').forEach(sel => {
+    sel.addEventListener('change', function () { cambiarRegalo(parseInt(this.dataset.cartId), this.value); });
   });
 
   // ✅ NUEVO: eventos de eliminación

@@ -208,7 +208,7 @@ function pintarTotalesResumen(subtotalActual, totalProductos) {
 // Navidad (Wendy 12/12/2026): compras de S/ 199 a más (sin envío) llevan 1 mini panetón de regalo,
 // hasta agotar stock (StockDisponible del Sheet). Se pone y se quita solo cuando cambia el carrito.
 const PANETON_SKU = "REGALO-PANETON";
-const PANETON_DESDE = 199;
+const PANETON_DESDE = Infinity; // 18/12: mini panetón AGOTADO, ya no se suma (antes desde S/ 199)
 function ajustarRegaloPaneton() {
   const idx = state.cart.findIndex(i => i.type === 'regalo' && i.sku === PANETON_SKU);
   const compra = state.cart.reduce((s, i) => s + (i.type === 'regalo' ? 0 : i.precio * cantidadDe(i)), 0);
